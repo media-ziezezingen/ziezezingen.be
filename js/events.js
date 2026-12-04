@@ -20,7 +20,7 @@ function addEventStructuredData(upcoming) {
         eventStatus: 'https://schema.org/EventScheduled',
         location: { '@type': 'Place', name: ev.location, address: ev.location },
         image: [new URL(ev.image, location.origin).href],
-        description: ev.description,
+        description: plainDescription(ev.description),
         organizer: { '@type': 'Organization', name: 'Zie Ze Zingen', url: 'https://ziezezingen.be/' },
       };
       // Only claim a price when we're sure it's free — we don't have real
@@ -41,6 +41,29 @@ function addEventStructuredData(upcoming) {
   script.type = 'application/ld+json';
   script.textContent = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph });
   document.head.appendChild(script);
+}
+
+// Event descriptions may use a blank line for a new paragraph, a single line
+// break for a <br>, and **double asterisks** for bold. Built with DOM nodes
+// (never innerHTML), so the text in events.json can't inject markup.
+function plainDescription(text) {
+  return String(text || '').replace(/\*\*/g, '').replace(/\s*\n\s*/g, ' ').trim();
+}
+
+function appendFormattedText(parent, text) {
+  String(text).split('\n').forEach((line, i) => {
+    if (i) parent.appendChild(document.createElement('br'));
+    line.split(/\*\*(.+?)\*\*/g).forEach((part, j) => {
+      if (!part) return;
+      if (j % 2) {
+        const strong = document.createElement('strong');
+        strong.textContent = part;
+        parent.appendChild(strong);
+      } else {
+        parent.appendChild(document.createTextNode(part.replace(/\*\*/g, '')));
+      }
+    });
+  });
 }
 
 function buildEventCard(ev) {
@@ -75,17 +98,22 @@ function buildEventCard(ev) {
   when.append(document.createTextNode(ev.date), document.createElement('br'), document.createTextNode(ev.location));
   article.appendChild(when);
 
-  const desc = document.createElement('p');
+  const desc = document.createElement('div');
   desc.className = 'event-desc';
-  desc.appendChild(document.createTextNode(ev.description));
+  let lastPara = null;
+  String(ev.description || '').split(/\n\s*\n/).forEach((paraText) => {
+    lastPara = document.createElement('p');
+    appendFormattedText(lastPara, paraText.trim());
+    desc.appendChild(lastPara);
+  });
   if (ev.moreInfoUrl) {
-    desc.appendChild(document.createTextNode(' '));
+    lastPara.appendChild(document.createTextNode(' '));
     const moreInfo = document.createElement('a');
     moreInfo.href = ev.moreInfoUrl;
     moreInfo.target = '_blank';
     moreInfo.rel = 'noopener';
     moreInfo.textContent = t('eventsMoreInfo');
-    desc.appendChild(moreInfo);
+    lastPara.appendChild(moreInfo);
   }
   article.appendChild(desc);
 
