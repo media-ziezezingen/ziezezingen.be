@@ -7,3 +7,12 @@ DirectoryIndex index.html
 RewriteRule ^events/?$ events.html [L]
 RewriteRule ^video/?$ video.html [L]
 RewriteRule ^contact/?$ contact.html [L]
+
+# Always revalidate pages and data files, so visitors never combine an old
+# cached page (and its old scripts) with a newer events.json/videos.json.
+# CSS/JS are already cache-busted with ?v=<commit> in the HTML.
+<IfModule mod_headers.c>
+  <FilesMatch "\.(html|json)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
