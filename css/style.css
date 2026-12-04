@@ -1319,6 +1319,18 @@ h1, h2, h3, .display {
   color: #000;
 }
 
+.event-desc p {
+  margin: 0;
+}
+
+.event-desc p + p {
+  margin-top: 0.75em;
+}
+
+.event-desc strong {
+  font-weight: 700;
+}
+
 .event-desc a,
 .event-links a {
   color: var(--maroon);
