@@ -131,6 +131,31 @@ function buildEventCard(ev) {
   }
   article.appendChild(desc);
 
+  // Optional Spotify playlist: "spotifyPlaylist" is the playlist id (the part
+  // after open.spotify.com/playlist/). Only that id is used, so events.json
+  // can't point the player anywhere else.
+  const playlistId = String(ev.spotifyPlaylist || '').trim();
+  if (/^[A-Za-z0-9]+$/.test(playlistId)) {
+    const wrap = document.createElement('div');
+    wrap.className = 'event-playlist';
+    if (ev.playlistIntro) {
+      const intro = document.createElement('p');
+      appendFormattedText(intro, ev.playlistIntro);
+      wrap.appendChild(intro);
+    }
+    const iframe = document.createElement('iframe');
+    iframe.src = 'https://open.spotify.com/embed/playlist/' + playlistId + '?utm_source=generator&theme=0';
+    iframe.title = 'Spotify playlist';
+    iframe.width = '100%';
+    iframe.height = '352';
+    iframe.loading = 'lazy';
+    iframe.allow = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
+    iframe.setAttribute('allowfullscreen', '');
+    iframe.style.border = '0';
+    wrap.appendChild(iframe);
+    article.appendChild(wrap);
+  }
+
   const links = document.createElement('p');
   links.className = 'event-links';
   if (ev.ctaUrl) {

@@ -189,7 +189,7 @@ async function translatePage(srcPath, dutchPath) {
 async function translateEventsJson() {
   if (!existsSync('events.json')) return;
   const data = JSON.parse(readFileSync('events.json', 'utf8'));
-  const fields = ['title', 'date', 'location', 'description', 'ctaText'];
+  const fields = ['title', 'date', 'location', 'description', 'ctaText', 'playlistIntro'];
   for (const ev of data.events) {
     const values = await deeplBatch(fields.map((f) => ev[f] ?? ''));
     fields.forEach((f, i) => { if (ev[f]) ev[f] = values[i]; });
