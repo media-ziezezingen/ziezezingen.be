@@ -131,6 +131,22 @@ function buildEventCard(ev) {
   }
   article.appendChild(desc);
 
+  const links = document.createElement('p');
+  links.className = 'event-links';
+  if (ev.ctaUrl) {
+    const a = document.createElement('a');
+    a.href = ev.ctaUrl;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.textContent = ev.ctaText;
+    links.appendChild(a);
+  } else if (ev.ctaText) {
+    const strong = document.createElement('strong');
+    strong.textContent = ev.ctaText;
+    links.appendChild(strong);
+  }
+  article.appendChild(links);
+
   // Optional Spotify playlist: "spotifyPlaylist" is the playlist id (the part
   // after open.spotify.com/playlist/). Only that id is used, so events.json
   // can't point the player anywhere else.
@@ -155,22 +171,6 @@ function buildEventCard(ev) {
     wrap.appendChild(iframe);
     article.appendChild(wrap);
   }
-
-  const links = document.createElement('p');
-  links.className = 'event-links';
-  if (ev.ctaUrl) {
-    const a = document.createElement('a');
-    a.href = ev.ctaUrl;
-    a.target = '_blank';
-    a.rel = 'noopener';
-    a.textContent = ev.ctaText;
-    links.appendChild(a);
-  } else if (ev.ctaText) {
-    const strong = document.createElement('strong');
-    strong.textContent = ev.ctaText;
-    links.appendChild(strong);
-  }
-  article.appendChild(links);
 
   return article;
 }
