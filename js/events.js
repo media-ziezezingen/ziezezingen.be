@@ -47,7 +47,26 @@ function addEventStructuredData(upcoming) {
 // break for a <br>, and **double asterisks** for bold. Built with DOM nodes
 // (never innerHTML), so the text in events.json can't inject markup.
 function plainDescription(text) {
-  return String(text || '').replace(/\*\*/g, '').replace(/\s*\n\s*/g, ' ').trim();
+  return String(text || '').replace(/\*\*/g, '').replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '$1').replace(/\s*\n\s*/g, ' ').trim();
+}
+
+// [link text](https://...) becomes a link that opens in a new tab. Only
+// http(s) URLs are turned into links; anything else stays plain text.
+function appendLinkedText(parent, text) {
+  const re = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g;
+  let last = 0;
+  let m;
+  while ((m = re.exec(text))) {
+    if (m.index > last) parent.appendChild(document.createTextNode(text.slice(last, m.index)));
+    const a = document.createElement('a');
+    a.href = m[2];
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.textContent = m[1];
+    parent.appendChild(a);
+    last = re.lastIndex;
+  }
+  if (last < text.length) parent.appendChild(document.createTextNode(text.slice(last)));
 }
 
 function appendFormattedText(parent, text) {
@@ -55,13 +74,8 @@ function appendFormattedText(parent, text) {
     if (i) parent.appendChild(document.createElement('br'));
     line.split(/\*\*(.+?)\*\*/g).forEach((part, j) => {
       if (!part) return;
-      if (j % 2) {
-        const strong = document.createElement('strong');
-        strong.textContent = part;
-        parent.appendChild(strong);
-      } else {
-        parent.appendChild(document.createTextNode(part.replace(/\*\*/g, '')));
-      }
+      const target = j % 2 ? parent.appendChild(document.createElement('strong')) : parent;
+      appendLinkedText(target, part.replace(/\*\*/g, ''));
     });
   });
 }
