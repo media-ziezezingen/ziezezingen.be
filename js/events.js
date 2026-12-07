@@ -139,6 +139,8 @@ function buildEventCard(ev) {
     a.target = '_blank';
     a.rel = 'noopener';
     a.textContent = ev.ctaText;
+    // "ctaButton": true shows the ticket link as a green button.
+    if (ev.ctaButton) a.className = 'event-ticket-btn';
     links.appendChild(a);
   } else if (ev.ctaText) {
     const strong = document.createElement('strong');
