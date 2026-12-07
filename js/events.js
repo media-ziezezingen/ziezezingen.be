@@ -126,7 +126,7 @@ function buildEventCard(ev) {
     moreInfo.href = ev.moreInfoUrl;
     moreInfo.target = '_blank';
     moreInfo.rel = 'noopener';
-    moreInfo.textContent = t('eventsMoreInfo');
+    moreInfo.textContent = ev.moreInfoText || t('eventsMoreInfo');
     lastPara.appendChild(moreInfo);
   }
   article.appendChild(desc);
