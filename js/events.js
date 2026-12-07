@@ -155,8 +155,12 @@ function buildEventCard(ev) {
     const wrap = document.createElement('div');
     wrap.className = 'event-playlist';
     if (ev.playlistIntro) {
-      const intro = document.createElement('p');
-      appendFormattedText(intro, ev.playlistIntro);
+      // Same look as the description text above it.
+      const intro = document.createElement('div');
+      intro.className = 'event-desc';
+      const introP = document.createElement('p');
+      appendFormattedText(introP, ev.playlistIntro);
+      intro.appendChild(introP);
       wrap.appendChild(intro);
     }
     const iframe = document.createElement('iframe');
