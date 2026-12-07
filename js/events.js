@@ -47,7 +47,26 @@ function addEventStructuredData(upcoming) {
 // break for a <br>, and **double asterisks** for bold. Built with DOM nodes
 // (never innerHTML), so the text in events.json can't inject markup.
 function plainDescription(text) {
-  return String(text || '').replace(/\*\*/g, '').replace(/\s*\n\s*/g, ' ').trim();
+  return String(text || '').replace(/\*\*/g, '').replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '$1').replace(/\s*\n\s*/g, ' ').trim();
+}
+
+// [link text](https://...) becomes a link that opens in a new tab. Only
+// http(s) URLs are turned into links; anything else stays plain text.
+function appendLinkedText(parent, text) {
+  const re = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g;
+  let last = 0;
+  let m;
+  while ((m = re.exec(text))) {
+    if (m.index > last) parent.appendChild(document.createTextNode(text.slice(last, m.index)));
+    const a = document.createElement('a');
+    a.href = m[2];
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.textContent = m[1];
+    parent.appendChild(a);
+    last = re.lastIndex;
+  }
+  if (last < text.length) parent.appendChild(document.createTextNode(text.slice(last)));
 }
 
 function appendFormattedText(parent, text) {
@@ -55,13 +74,8 @@ function appendFormattedText(parent, text) {
     if (i) parent.appendChild(document.createElement('br'));
     line.split(/\*\*(.+?)\*\*/g).forEach((part, j) => {
       if (!part) return;
-      if (j % 2) {
-        const strong = document.createElement('strong');
-        strong.textContent = part;
-        parent.appendChild(strong);
-      } else {
-        parent.appendChild(document.createTextNode(part.replace(/\*\*/g, '')));
-      }
+      const target = j % 2 ? parent.appendChild(document.createElement('strong')) : parent;
+      appendLinkedText(target, part.replace(/\*\*/g, ''));
     });
   });
 }
@@ -112,7 +126,7 @@ function buildEventCard(ev) {
     moreInfo.href = ev.moreInfoUrl;
     moreInfo.target = '_blank';
     moreInfo.rel = 'noopener';
-    moreInfo.textContent = t('eventsMoreInfo');
+    moreInfo.textContent = ev.moreInfoText || t('eventsMoreInfo');
     lastPara.appendChild(moreInfo);
   }
   article.appendChild(desc);
@@ -125,6 +139,8 @@ function buildEventCard(ev) {
     a.target = '_blank';
     a.rel = 'noopener';
     a.textContent = ev.ctaText;
+    // "ctaButton": true shows the ticket link as a green button.
+    if (ev.ctaButton) a.className = 'event-ticket-btn';
     links.appendChild(a);
   } else if (ev.ctaText) {
     const strong = document.createElement('strong');
@@ -132,6 +148,35 @@ function buildEventCard(ev) {
     links.appendChild(strong);
   }
   article.appendChild(links);
+
+  // Optional Spotify playlist: "spotifyPlaylist" is the playlist id (the part
+  // after open.spotify.com/playlist/). Only that id is used, so events.json
+  // can't point the player anywhere else.
+  const playlistId = String(ev.spotifyPlaylist || '').trim();
+  if (/^[A-Za-z0-9]+$/.test(playlistId)) {
+    const wrap = document.createElement('div');
+    wrap.className = 'event-playlist';
+    if (ev.playlistIntro) {
+      // Same look as the description text above it.
+      const intro = document.createElement('div');
+      intro.className = 'event-desc';
+      const introP = document.createElement('p');
+      appendFormattedText(introP, ev.playlistIntro);
+      intro.appendChild(introP);
+      wrap.appendChild(intro);
+    }
+    const iframe = document.createElement('iframe');
+    iframe.src = 'https://open.spotify.com/embed/playlist/' + playlistId + '?utm_source=generator&theme=0';
+    iframe.title = 'Spotify playlist';
+    iframe.width = '100%';
+    iframe.height = '352';
+    iframe.loading = 'lazy';
+    iframe.allow = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
+    iframe.setAttribute('allowfullscreen', '');
+    iframe.style.border = '0';
+    wrap.appendChild(iframe);
+    article.appendChild(wrap);
+  }
 
   return article;
 }
